@@ -157,3 +157,45 @@ it("preserves genuine spawning-parent assignments without letting quoted parent 
   expect(peer).toContain("not a direct end-user instruction");
   expect(stripInterSessionPromptPrefixForDisplay(peer)).toBe(body);
 });
+
+// LOCAL PATCH (LogicOS): structured sender identity on input provenance.
+it("preserves optional structured sender identity fields", () => {
+  expect(
+    normalizeInputProvenance({
+      kind: "external_user",
+      sourceChannel: "logicos-dashboard",
+      senderName: "Fredrik",
+      senderRole: "admin",
+      senderUserId: "2786e238-0000-0000-0000-000000000000",
+      senderSessionKey: "agent:main:main",
+    }),
+  ).toEqual({
+    kind: "external_user",
+    sourceChannel: "logicos-dashboard",
+    senderName: "Fredrik",
+    senderRole: "admin",
+    senderUserId: "2786e238-0000-0000-0000-000000000000",
+    senderSessionKey: "agent:main:main",
+  });
+});
+
+it("normalizes blank sender identity fields away", () => {
+  const provenance = normalizeInputProvenance({
+    kind: "external_user",
+    senderName: "   ",
+    senderUserId: 42,
+  });
+  expect(provenance?.senderName).toBeUndefined();
+  expect(provenance?.senderUserId).toBeUndefined();
+});
+
+it("keeps legacy provenance without sender fields working", () => {
+  const provenance = normalizeInputProvenance({
+    kind: "inter_session",
+    sourceSessionKey: "agent:main:discord:source",
+    sourceTool: "sessions_send",
+  });
+  expect(provenance?.kind).toBe("inter_session");
+  expect(provenance?.senderName).toBeUndefined();
+  expect(provenance?.senderUserId).toBeUndefined();
+});

@@ -47,6 +47,14 @@ export const InputProvenanceSchema = closedObject({
   sourceSummary: Type.Optional(Type.String()),
   jobId: Type.Optional(Type.String()),
   runId: Type.Optional(Type.String()),
+  // LOCAL PATCH (LogicOS): optional structured sender identity (e.g. LogicOS
+  // dashboard user). When present, the gateway renders the sender as trusted
+  // inbound metadata instead of prepending a provenance receipt string to the
+  // message body.
+  senderName: Type.Optional(Type.String()),
+  senderRole: Type.Optional(Type.String()),
+  senderUserId: Type.Optional(Type.String()),
+  senderSessionKey: Type.Optional(Type.String()),
 });
 
 export const GatewayClientIdSchema = Type.Enum(GATEWAY_CLIENT_IDS);

@@ -482,6 +482,28 @@ describe("prepareChatSendUserTurn", () => {
     },
   );
 
+  // LOCAL PATCH (LogicOS): a structured sender identity replaces the receipt prefix.
+  it.each([
+    { name: "senderName", sender: { senderName: "Fredrik" }, prefixed: false },
+    { name: "senderUserId", sender: { senderUserId: "user-1" }, prefixed: false },
+    { name: "no structured sender", sender: {}, prefixed: true },
+  ])("receipt prefix with $name", ({ sender, prefixed }) => {
+    const prepared = prepareTurn({
+      inputText: "hello",
+      request: {
+        inboundMessage: "hello",
+        suppressCommandInterpretation: true,
+        systemInputProvenance: { kind: "external_user", ...sender },
+        systemProvenanceReceipt: "[System receipt]",
+      },
+      attachments: { parsedMessage: "hello" },
+    });
+    const expected = prefixed ? "[System receipt]\n\nhello" : "hello";
+    expect(prepared.ctx.Body).toBe(expected);
+    expect(prepared.ctx.BodyForAgent).toBe(expected);
+    expect(prepared.ctx.RawBody).toBe("hello");
+  });
+
   it.each([
     { name: "status", inboundMessage: "/status", suppressed: false },
     {

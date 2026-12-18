@@ -22,6 +22,16 @@ export type InputProvenance = {
   jobId?: string;
   runId?: string;
   completedToolCall?: { id: string; result: string };
+  /**
+   * LOCAL PATCH (LogicOS): optional structured sender identity (e.g. LogicOS
+   * dashboard user). System-attached (admin-scope gated on chat.send), so
+   * treated as trusted metadata: rendered into the inbound_meta system block
+   * instead of as a provenance receipt text prefix on the message body.
+   */
+  senderName?: string;
+  senderRole?: string;
+  senderUserId?: string;
+  senderSessionKey?: string;
 };
 
 export function isHostGeneratedInputProvenance(provenance: InputProvenance | undefined): boolean {
@@ -132,6 +142,10 @@ export function normalizeInputProvenance(value: unknown): InputProvenance | unde
     "sourceSummary",
     "jobId",
     "runId",
+    "senderName",
+    "senderRole",
+    "senderUserId",
+    "senderSessionKey",
   ] as const) {
     const normalized = normalizeOptionalString(record[key]);
     if (normalized) {

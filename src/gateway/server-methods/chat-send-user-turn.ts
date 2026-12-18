@@ -217,9 +217,18 @@ export function prepareChatSendUserTurn(params: {
       text === request.inboundMessage
         ? attachments.parsedMessage
         : `${text}${attachments.parsedMessage.slice(request.inboundMessage.length)}`;
-    const body = request.systemProvenanceReceipt
-      ? [request.systemProvenanceReceipt, parsedMessage].filter(Boolean).join("\n\n")
-      : parsedMessage;
+    // LOCAL PATCH (LogicOS): when the input provenance carries a structured
+    // sender identity, the inbound_meta system block already exposes the sender
+    // as trusted metadata, so skip the receipt text prefix and keep the
+    // agent-visible body clean. The receipt stays as the fallback for clients
+    // that only send the string form.
+    const hasStructuredSenderIdentity = Boolean(
+      request.systemInputProvenance?.senderName || request.systemInputProvenance?.senderUserId,
+    );
+    const body =
+      request.systemProvenanceReceipt && !hasStructuredSenderIdentity
+        ? [request.systemProvenanceReceipt, parsedMessage].filter(Boolean).join("\n\n")
+        : parsedMessage;
     return {
       Body: body,
       BodyForAgent: body,

@@ -279,6 +279,33 @@ function resolveInboundSourceModality(ctx: TemplateContext): string | undefined 
   return ctx.media?.map((media) => resolveMediaType(media.contentType ?? media.kind)).find(Boolean);
 }
 
+/** LOCAL PATCH (LogicOS): builds the trusted structured sender identity block
+ * for inbound metadata. Returns undefined unless the provenance carries at
+ * least a name or user id. */
+function buildLogicOsUser(provenance: TemplateContext["InputProvenance"]):
+  | {
+      name?: string;
+      role?: string;
+      userId?: string;
+      kind?: string;
+    }
+  | undefined {
+  if (!provenance) {
+    return undefined;
+  }
+  const name = normalizePromptMetadataString(provenance.senderName);
+  const userId = normalizePromptMetadataString(provenance.senderUserId);
+  if (!name && !userId) {
+    return undefined;
+  }
+  return {
+    name,
+    role: normalizePromptMetadataString(provenance.senderRole),
+    userId,
+    kind: provenance.kind,
+  };
+}
+
 export function buildInboundMetaSystemPrompt(
   ctx: TemplateContext,
   cfg: OpenClawConfig,
@@ -295,6 +322,9 @@ export function buildInboundMetaSystemPrompt(
     provider: normalizePromptMetadataString(ctx.Provider),
     surface: normalizePromptMetadataString(ctx.Surface),
     chat_type: chatType ?? "direct",
+    // LOCAL PATCH (LogicOS): structured sender identity from system-attached
+    // input provenance (admin-scope gated on chat.send, so trusted).
+    logic_os_user: buildLogicOsUser(ctx.InputProvenance),
   };
   const deliveryFormat =
     options?.includeFormattingHints === false
